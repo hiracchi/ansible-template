@@ -16,8 +16,8 @@
 # 例: ./scripts/decrypt-string.sh provisioning_user.password
 #     ./scripts/decrypt-string.sh provisioning_user.private_key
 #     ./scripts/decrypt-string.sh ansible_password inventory/bootstrap.yml
-#     ./scripts/decrypt-string.sh my_users.toshi.password   (my_users は user: 名 で引く)
-#     ./scripts/decrypt-string.sh 'my_users[0].password'    (リストは [番号] でも指定可)
+#     ./scripts/decrypt-string.sh system_users_list.toshi.password   (system_users_list は user: 名 で引く)
+#     ./scripts/decrypt-string.sh 'system_users_list[0].password'    (リストは [番号] でも指定可)
 
 usage() {
     echo "Usage: $0 <variable_path> [yaml_file]"
@@ -25,8 +25,8 @@ usage() {
     echo "  e.g. $0 provisioning_user.password"
     echo "       $0 provisioning_user.private_key"
     echo "       $0 ansible_password inventory/bootstrap.yml"
-    echo "       $0 my_users.toshi.password     (my_users は user が toshi の項目)"
-    echo "       $0 'my_users[0].password'      (リストは [番号] でも指定可)"
+    echo "       $0 system_users_list.toshi.password     (system_users_list は user が toshi の項目)"
+    echo "       $0 'system_users_list[0].password'      (リストは [番号] でも指定可)"
     echo "復号した値は平文で画面に表示されます。"
 }
 

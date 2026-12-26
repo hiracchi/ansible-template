@@ -9,8 +9,8 @@ YAML を行単位で扱い、コメントや他の行を壊さずに特定キー
   replace <キーパス> <YAMLファイル>   標準入力の "name: !vault |" ブロックで値を置き換える
 
 キーパスは "." 区切り。リストの要素は、その要素のいずれかのキーの値が一致する
-セグメント(例: my_users.toshi.password は "user: toshi" の要素の password)、
-または [番号] のインデックス(例: my_users[0].password)で指定する。
+セグメント(例: system_users_list.toshi.password は "user: toshi" の要素の password)、
+または [番号] のインデックス(例: system_users_list[0].password)で指定する。
 """
 import json
 import os

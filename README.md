@@ -126,7 +126,7 @@ BOOTSTRAP_ASK_BECOME_PASS=1 ./bootstrap.sh web-01   # becomeパスワードを�
 ./scripts/encrypt-string.sh -e ansible_password inventory/bootstrap.yml
 
 # リストの要素は user 名などで指定する(入力値は SHA-512 ハッシュに変換してから暗号化される)
-./scripts/encrypt-string.sh my_users.<名前>.password
+./scripts/encrypt-string.sh system_users_list.<名前>.password
 
 # ハッシュだけを作りたい場合(依存は openssl のみ)
 ./scripts/hash-password.sh
@@ -134,8 +134,8 @@ BOOTSTRAP_ASK_BECOME_PASS=1 ./bootstrap.sh web-01   # becomeパスワードを�
 # 確認(対象キーの !vault ブロックを取り出して復号・表示。第2引数で対象ファイルを指定可、省略時は group_vars/all.yml)
 ./scripts/decrypt-string.sh provisioning_user.password
 ./scripts/decrypt-string.sh provisioning_user.private_key
-./scripts/decrypt-string.sh my_users.<名前>.password
-./scripts/decrypt-string.sh 'my_users[0].password'
+./scripts/decrypt-string.sh system_users_list.<名前>.password
+./scripts/decrypt-string.sh 'system_users_list[0].password'
 
 # inventory/bootstrap.yml を値ごとに暗号化した場合の確認
 ./scripts/decrypt-string.sh ansible_password inventory/bootstrap.yml

@@ -6,8 +6,8 @@
 #
 # 使い方: ./scripts/hash-password.sh
 #   出力例: $6$xxxxxxxx$yyyy...(106文字程度)
-#   my_users の password に使う場合は、そのまま貼る or encrypt-string.sh で暗号化する。
-#   (encrypt-string.sh my_users.<名前>.password なら入力から自動でハッシュ化するので、このスクリプトは不要)
+#   system_users_list の password に使う場合は、そのまま貼る or encrypt-string.sh で暗号化する。
+#   (encrypt-string.sh system_users_list.<名前>.password なら入力から自動でハッシュ化するので、このスクリプトは不要)
 
 set -euo pipefail
 

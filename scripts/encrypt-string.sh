@@ -12,12 +12,12 @@
 #
 #   キーパスは "." 区切り。ファイル省略時は group_vars/all.yml。
 #   リストの要素は「いずれかのキーの値が一致するセグメント」で指定する。
-#   (例: my_users.toshi.password は "user: toshi" の要素の password)
+#   (例: system_users_list.toshi.password は "user: toshi" の要素の password)
 #
 # 例: ./scripts/encrypt-string.sh password
 #     ./scripts/encrypt-string.sh provisioning_user.password
 #     ./scripts/encrypt-string.sh -e provisioning_user.private_key
-#     ./scripts/encrypt-string.sh -e my_users.toshi.password
+#     ./scripts/encrypt-string.sh -e system_users_list.toshi.password
 #     ./scripts/encrypt-string.sh -e ansible_password inventory/bootstrap.yml
 #
 # 置き換えは対象キーの行(既に複数行ブロックならそのブロック全体)だけを書き換え、
@@ -82,12 +82,12 @@ else
         unset PLAIN PLAIN2
         exit 1
     fi
-    # my_users の password はハッシュ(system_users ロールがそのまま使う)のため、
+    # system_users_list の password はハッシュ(system_users ロールがそのまま使う)のため、
     # 入力された平文を SHA-512 crypt($6$...)にしてから暗号化する。
     # provisioning_user.password は平文のままで良い(bootstrap.yml がハッシュ化する)。
-    if [[ "$KEY_PATH" == my_users.* ]]; then
+    if [[ "$KEY_PATH" == system_users_list.* ]]; then
         PLAIN=$(printf '%s' "$PLAIN" | openssl passwd -6 -stdin | tr -d '\n') || exit 1
-        echo "my_users 用に SHA-512 ハッシュへ変換して暗号化します。" >&2
+        echo "system_users_list 用に SHA-512 ハッシュへ変換して暗号化します。" >&2
     fi
     ENCRYPTED=$(printf '%s' "$PLAIN" | ansible-vault encrypt_string $VAULT_PASSWORD_OPTION --stdin-name "$LEAF_NAME") || {
         echo "暗号化に失敗しました。" >&2

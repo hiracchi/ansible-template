@@ -179,14 +179,14 @@ GitHub Actions は使用しない(ワークフローは削除済み。必要に�
           ファイル省略時は `group_vars/all.yml`(例: `-e ansible_password inventory/bootstrap.yml`)。他の行・コメントは残す
         * `-e` を付けると、入力せずファイル内の現在値をそのまま暗号化する
     * 平文は隠し入力する(2回入力が一致した場合のみ処理する)
-    * `my_users.<名前>.password` の場合は、入力値を SHA-512 ハッシュ(`openssl passwd -6`)に変換してから暗号化する
+    * `system_users_list.<名前>.password` の場合は、入力値を SHA-512 ハッシュ(`openssl passwd -6`)に変換してから暗号化する
     * キーパスの書き換えは [scripts/yaml_vault_inplace.py](scripts/yaml_vault_inplace.py) が行う
-      (リストの要素は `my_users.toshi.password` のように、`user: toshi` の項目を名前で指定するか、`'my_users[0].password'` のように `[番号]` で指定する)
+      (リストの要素は `system_users_list.toshi.password` のように、`user: toshi` の項目を名前で指定するか、`'system_users_list[0].password'` のように `[番号]` で指定する)
     * `.vault_password` があればそれをパスワードファイルとして使い、無ければ `--ask-vault-pass` で尋ねる(`.gitignore` 済み)
 * [scripts/decrypt-string.sh](scripts/decrypt-string.sh)
     * 変数パスを指定し、復号した値を画面に平文で表示する(`yaml_vault_inplace.py raw` で `!vault` ブロックを取り出し、インデントを除いて標準入力で `ansible-vault decrypt --output -` に渡して復号する)。第2引数で対象の YAML を指定できる(省略時は `group_vars/all.yml`。例: `./scripts/decrypt-string.sh ansible_password inventory/bootstrap.yml`)
     * `ansible-core 2.22` 以降は `ansible localhost -m debug` の出力で Vault の値が `$REDACTED$` に伏せられるため、`ansible-vault decrypt --output -` を直接使って復号する(復号値はファイルへ書き出さない)
-    * `my_users.toshi.password` のような名前指定や `'my_users[0].password'` のような `[番号]` 指定、複数行の秘密鍵(`provisioning_user.private_key`)の復号にも対応する。平文の値だった場合は暗号化されていない旨を標準エラー出力に通知し、値をそのまま表示する。キーがない場合や復号失敗時は非0で終了する。引数なし・`-h` で使い方を表示する
+    * `system_users_list.toshi.password` のような名前指定や `'system_users_list[0].password'` のような `[番号]` 指定、複数行の秘密鍵(`provisioning_user.private_key`)の復号にも対応する。平文の値だった場合は暗号化されていない旨を標準エラー出力に通知し、値をそのまま表示する。キーがない場合や復号失敗時は非0で終了する。引数なし・`-h` で使い方を表示する
     * `.vault_password` があれば `--vault-password-file` を使い、無ければ `--ask-vault-pass` で尋ねる
     * ファイル全体がVault暗号化されているわけではないため、ファイル単位の `ansible-vault view/decrypt` は使えない
 * [scripts/hash-password.sh](scripts/hash-password.sh)
