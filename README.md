@@ -131,8 +131,11 @@ BOOTSTRAP_ASK_BECOME_PASS=1 ./bootstrap.sh web-01   # becomeパスワードを�
 # ハッシュだけを作りたい場合(依存は openssl のみ)
 ./scripts/hash-password.sh
 
-# 確認(復号して表示。第2引数で対象ファイルを指定可、省略時は group_vars/all.yml)
+# 確認(対象キーの !vault ブロックを取り出して復号・表示。第2引数で対象ファイルを指定可、省略時は group_vars/all.yml)
 ./scripts/decrypt-string.sh provisioning_user.password
+./scripts/decrypt-string.sh provisioning_user.private_key
+./scripts/decrypt-string.sh my_users.<名前>.password
+./scripts/decrypt-string.sh 'my_users[0].password'
 
 # inventory/bootstrap.yml を値ごとに暗号化した場合の確認
 ./scripts/decrypt-string.sh ansible_password inventory/bootstrap.yml

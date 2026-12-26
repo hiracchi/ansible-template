@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""encrypt-string.sh から呼ばれる補助スクリプト(単体で使うものではない)。
+"""encrypt-string.sh / decrypt-string.sh から呼ばれる補助スクリプト(単体で使うものではない)。
 
 YAML を行単位で扱い、コメントや他の行を壊さずに特定キーの値だけを読み書きする。
 
   get     <キーパス> <YAMLファイル>   現在の値(平文)を標準出力に出す
+  raw     <キーパス> <YAMLファイル>   !vault なら $ANSIBLE_VAULT 本文(インデントなし)を出力し終了コード 0、
+                                      平文なら値をそのまま出力し終了コード 2
   replace <キーパス> <YAMLファイル>   標準入力の "name: !vault |" ブロックで値を置き換える
 
 キーパスは "." 区切り。リストの要素は、その要素のいずれかのキーの値が一致する
-セグメントで指定する(例: my_users.toshi.password は "user: toshi" の要素の password)。
+セグメント(例: my_users.toshi.password は "user: toshi" の要素の password)、
+または [番号] のインデックス(例: my_users[0].password)で指定する。
 """
 import json
 import os
@@ -49,6 +52,26 @@ def first_content(view, start, end):
     return None
 
 
+def parse_key_path(key_path):
+    """'.' 区切りと [番号] インデックスを含むキーパスをセグメント列へ分解する。"""
+    segments = []
+    for part in key_path.split("."):
+        if not part:
+            sys.exit(f"不正なキーパスです: {key_path}")
+        m = re.fullmatch(r"([^\[\]]*)((?:\[\d+\])+)", part)
+        if m:
+            head, indices = m.group(1), m.group(2)
+            if head:
+                segments.append(head)
+            for idx_str in re.findall(r"\[(\d+)\]", indices):
+                segments.append(int(idx_str))
+        else:
+            if "[" in part or "]" in part:
+                sys.exit(f"不正なキーパスです: {key_path}")
+            segments.append(part)
+    return segments
+
+
 def find(orig, keys):
     # リスト要素の先頭行 "- k: v" を "  k: v" に見立てた表示用の行
     view = [re.sub(r"^(\s*)- ", lambda m: m.group(1) + "  ", l) for l in orig]
@@ -68,22 +91,31 @@ def find(orig, keys):
                 i for i in range(start, end)
                 if orig[i].lstrip().startswith("- ") and indent_of(orig[i]) == item_indent
             ]
-            hit = None
-            for n, s in enumerate(starts):
-                e = starts[n + 1] if n + 1 < len(starts) else end
-                for i in range(s, e):
-                    if skippable(view[i]) or indent_of(view[i]) != child:
-                        continue
-                    if scalar_of(view[i]) == seg:
-                        hit = (s, e)
+            if isinstance(seg, int):
+                if seg < 0 or seg >= len(starts):
+                    sys.exit(f"リストのインデックスが範囲外です: [{seg}]")
+                s = starts[seg]
+                e = starts[seg + 1] if seg + 1 < len(starts) else end
+                hit = (s, e)
+            else:
+                hit = None
+                for n, s in enumerate(starts):
+                    e = starts[n + 1] if n + 1 < len(starts) else end
+                    for i in range(s, e):
+                        if skippable(view[i]) or indent_of(view[i]) != child:
+                            continue
+                        if scalar_of(view[i]) == seg:
+                            hit = (s, e)
+                            break
+                    if hit:
                         break
-                if hit:
-                    break
-            if not hit:
-                sys.exit(f"リストの要素が見つかりません: {seg}")
+                if not hit:
+                    sys.exit(f"リストの要素が見つかりません: {seg}")
             start, end = hit
             idx = None  # 要素の中でさらにキーをたどる
             in_item = True
+        elif isinstance(seg, int):
+            sys.exit(f"リストではないためインデックス指定できません: [{seg}]")
         else:
             pat = re.compile(r"^" + " " * child + re.escape(seg) + r"\s*:(\s|$)")
             hit = None
@@ -103,8 +135,7 @@ def find(orig, keys):
             last = idx
             for j in range(idx + 1, len(view)):
                 if view[j].strip() == "":
-                    # 空行を挟んでもブロック内の可能性があるが、安全のためここで止める
-                    break
+                    continue
                 if indent_of(view[j]) > key_indent:
                     last = j
                 else:
@@ -130,16 +161,48 @@ def current_value(view, idx, last, key_indent):
     return unquote(rest)
 
 
+def raw_value(view, idx, last, key_indent):
+    """!vault なら (True, 本文) を、平文なら (False, 値) を返す。"""
+    first = view[idx]
+    rest = first.split(":", 1)[1].strip()
+    if rest == "!vault" or re.match(r"^!vault\s", rest):
+        after_tag = rest[len("!vault"):].strip()
+        if after_tag == "" or re.match(r"^[|>][+-]?\d*(?:\s+#.*)?$", after_tag):
+            body = view[idx + 1:last + 1]
+            lines = [l.strip() for l in body if l.strip()]
+            if not lines or not lines[0].startswith("$ANSIBLE_VAULT"):
+                sys.exit("!vault の本文が見つからないか形式が不正です。")
+            return True, "\n".join(lines) + "\n"
+        inline = unquote(after_tag)
+        if inline.startswith("$ANSIBLE_VAULT"):
+            lines = [l.strip() for l in inline.splitlines() if l.strip()]
+            return True, "\n".join(lines) + "\n"
+        sys.exit("!vault の形式を解釈できません。")
+
+    if (rest == "" or rest.startswith("#")) and last > idx:
+        sys.exit("単一の値または !vault ブロックではありません。")
+
+    return False, current_value(view, idx, last, key_indent)
+
+
 def main():
-    if len(sys.argv) != 4 or sys.argv[1] not in ("get", "replace"):
+    if len(sys.argv) != 4 or sys.argv[1] not in ("get", "raw", "replace"):
         sys.exit(__doc__)
     mode, key_path, target = sys.argv[1:]
     with open(target, encoding="utf-8") as f:
         orig = f.read().split("\n")
-    view, idx, last, key_indent = find(orig, key_path.split("."))
+    view, idx, last, key_indent = find(orig, parse_key_path(key_path))
 
     if mode == "get":
         sys.stdout.write(current_value(view, idx, last, key_indent))
+        return
+
+    if mode == "raw":
+        is_vault, value = raw_value(view, idx, last, key_indent)
+        sys.stdout.write(value)
+        sys.stdout.flush()
+        if not is_vault:
+            sys.exit(2)
         return
 
     encrypted = [l for l in sys.stdin.read().splitlines() if l.strip()]
