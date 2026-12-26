@@ -46,9 +46,18 @@ if [ -f "$ANSIBLE_VAULT_PASSWORD_FILE" ]; then
     VAULT_PASSWORD_OPTION="--vault-password-file $ANSIBLE_VAULT_PASSWORD_FILE"
 fi
 
+if [ -x "${SCRIPT_DIR}/../.venv/bin/ansible-vault" ]; then
+    ANSIBLE_VAULT_BIN="${SCRIPT_DIR}/../.venv/bin/ansible-vault"
+elif command -v ansible-vault >/dev/null 2>&1; then
+    ANSIBLE_VAULT_BIN="ansible-vault"
+else
+    echo "ansible-vault が見つかりません(mise run install を実行してください)。" >&2
+    exit 1
+fi
+
 # "." を含まず -e も無い場合は従来どおり、結果を表示するだけ
 if [ "$EXISTING" -eq 0 ] && [[ "$KEY_PATH" != *.* ]]; then
-    ansible-vault encrypt_string $VAULT_PASSWORD_OPTION --name "$KEY_PATH" --prompt
+    "$ANSIBLE_VAULT_BIN" encrypt_string $VAULT_PASSWORD_OPTION --name "$KEY_PATH" --prompt
     exit $?
 fi
 
@@ -67,7 +76,7 @@ if [ "$EXISTING" -eq 1 ]; then
     trap 'rm -f "$TMP_OUT"' EXIT
     set -o pipefail
     python3 "$HELPER" get "$KEY_PATH" "$TARGET_FILE" \
-        | ansible-vault encrypt_string $VAULT_PASSWORD_OPTION --stdin-name "$LEAF_NAME" > "$TMP_OUT" \
+        | "$ANSIBLE_VAULT_BIN" encrypt_string $VAULT_PASSWORD_OPTION --stdin-name "$LEAF_NAME" > "$TMP_OUT" \
         || { echo "暗号化に失敗しました。" >&2; exit 1; }
     ENCRYPTED=$(cat "$TMP_OUT")
 else
@@ -89,7 +98,7 @@ else
         PLAIN=$(printf '%s' "$PLAIN" | openssl passwd -6 -stdin | tr -d '\n') || exit 1
         echo "system_users_list 用に SHA-512 ハッシュへ変換して暗号化します。" >&2
     fi
-    ENCRYPTED=$(printf '%s' "$PLAIN" | ansible-vault encrypt_string $VAULT_PASSWORD_OPTION --stdin-name "$LEAF_NAME") || {
+    ENCRYPTED=$(printf '%s' "$PLAIN" | "$ANSIBLE_VAULT_BIN" encrypt_string $VAULT_PASSWORD_OPTION --stdin-name "$LEAF_NAME") || {
         echo "暗号化に失敗しました。" >&2
         exit 1
     }
