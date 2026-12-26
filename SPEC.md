@@ -35,6 +35,7 @@ Vaultパスワードは `./.vault_password` があれば `--vault-password-file`
 
 * play名 `Setup Ansible User`、`hosts: all`、`gather_facts: false`、`become: false`(各タスクで個別に `become: true`)
 * `pre_tasks`(Debian/Ubuntu系前提):
+    * 最初に `ansible.builtin.assert` で `provisioning_user.password` / `provisioning_user.public_key` がサンプル値のまま残っていないか検証し、未変更なら中止する
     * Pythonが入っていない最小イメージにも対応するため、`gather_facts` の前に `ansible.builtin.raw` で `python3` の有無を確認し、なければ `apt-get install` する
     * その後 `ansible.builtin.setup` で明示的にfactsを収集する(play全体の `gather_facts: false` を、Python未導入ホストでも失敗しないようにするための代替)
 * `provisioning_group.{group,gid}` でグループ作成(`gid` は省略可。未指定ならOSが自動採番する。既定はコメントアウトされている)
@@ -152,8 +153,8 @@ Vaultパスワードは `./.vault_password` があれば `--vault-password-file`
 
 ## ツールと仮想環境(mise)
 
-* [mise.toml](mise.toml): Python のバージョンを固定し、`.venv` を自動作成して有効化する(`_.python.venv`)
-* [requirements.txt](requirements.txt): `ansible-core` / `ansible-lint` / `yamllint` / `passlib` をバージョン固定で記載する
+* [mise.toml](mise.toml): Python に `latest` を指定し、`.venv` を自動作成して有効化する(`_.python.venv`)
+* [requirements.txt](requirements.txt): `ansible-core` / `ansible-lint` / `yamllint` / `passlib` をバージョン指定なしで記載し、`install` タスクで `pip install --upgrade` により最新を取得する
 * タスク: `install`(pip + collection)、`yamllint`、`syntax-check`、`ansible-lint`、`ci`(上の4つをまとめて実行)
 
 ## CI(ローカルのみ)

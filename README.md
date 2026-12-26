@@ -35,6 +35,8 @@ mise install          # Python を取得する
 mise run install      # .venv に Ansible / lint ツール / passlib と Ansible Collection をインストールする
 ```
 
+Python や依存ツールを最新に更新したい場合は、`mise upgrade` を実行したあと `.venv` を削除して `mise run install` を再実行してください。
+
 `passlib` は `bootstrap.yml` がパスワードのハッシュ化に使う `password_hash` フィルタのために必要です
 (`requirements.txt` に含まれています)。
 以降のコマンドは `mise` の環境(`.venv`)上で実行します。`mise` を使わない場合は `requirements.txt` を自分で
