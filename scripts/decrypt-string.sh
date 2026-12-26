@@ -54,10 +54,10 @@ if [ ! -f "$TARGET_FILE" ]; then
     exit 1
 fi
 
-if command -v ansible-vault >/dev/null 2>&1; then
-    ANSIBLE_VAULT_BIN="ansible-vault"
-elif [ -x "${SCRIPT_DIR}/../.venv/bin/ansible-vault" ]; then
+if [ -x "${SCRIPT_DIR}/../.venv/bin/ansible-vault" ]; then
     ANSIBLE_VAULT_BIN="${SCRIPT_DIR}/../.venv/bin/ansible-vault"
+elif command -v ansible-vault >/dev/null 2>&1; then
+    ANSIBLE_VAULT_BIN="ansible-vault"
 else
     echo "ansible-vault が見つかりません(mise run install を実行してください)。" >&2
     exit 1
