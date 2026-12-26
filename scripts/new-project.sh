@@ -68,6 +68,6 @@ echo "プロジェクトを作成しました: ${TARGET_DIR}"
 echo
 echo "次の手順:"
 echo "  cd \"${TARGET_DIR}\""
-echo "  mise install          # Python を取得する"
+echo "  mise install          # Python と uv を取得する"
 echo "  mise run install      # 依存関係と Ansible Collection をインストールする"
 echo "  (inventory/hosts.yml, group_vars/all.yml などを環境に合わせて編集してください)"

@@ -31,15 +31,16 @@ bash new-project.sh <プロジェクト名>
 [mise](https://mise.jdx.dev/) を使ってツールとPython仮想環境を用意します。
 
 ```bash
-mise install          # Python を取得する
-mise run install      # .venv に Ansible / lint ツール / passlib と Ansible Collection をインストールする
+mise install          # Python と uv を取得する
+mise run install      # uv.lock に基づき .venv に Ansible / lint ツール / passlib と Ansible Collection をインストールする
 ```
 
-Python や依存ツールを最新に更新したい場合は、`mise upgrade` を実行したあと `.venv` を削除して `mise run install` を再実行してください。
+最新版へ更新したい場合は、`mise upgrade` と `mise run upgrade` を実行して `uv.lock` をコミットしてください。
+Python 本体を上げたときは `.venv` を削除して `mise run install` を再実行してください。
 
 `passlib` は `bootstrap.yml` がパスワードのハッシュ化に使う `password_hash` フィルタのために必要です
-(`requirements.txt` に含まれています)。
-以降のコマンドは `mise` の環境(`.venv`)上で実行します。`mise` を使わない場合は `requirements.txt` を自分で
+(`pyproject.toml` に含まれています)。
+以降のコマンドは `mise` の環境(`.venv`)上で実行します。`mise` を使わない場合は `uv sync` で Python 依存を
 インストールし、`./scripts/install-collections.sh` を実行してください。
 
 ## 初期設定・セットアップ手順

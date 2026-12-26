@@ -153,17 +153,18 @@ Vaultパスワードは `./.vault_password` があれば `--vault-password-file`
 
 ## ツールと仮想環境(mise)
 
-* [mise.toml](mise.toml): Python に `latest` を指定し、`.venv` を自動作成して有効化する(`_.python.venv`)
-* [requirements.txt](requirements.txt): `ansible-core` / `ansible-lint` / `yamllint` / `passlib` をバージョン指定なしで記載し、`install` タスクで `pip install --upgrade` により最新を取得する
-* タスク: `install`(pip + collection)、`yamllint`、`syntax-check`、`ansible-lint`、`ci`(上の4つをまとめて実行)
+* [mise.toml](mise.toml): Python と uv に `latest` を指定し、`.venv` を自動作成して有効化する(`_.python.venv`)
+* [pyproject.toml](pyproject.toml) / `uv.lock`: `ansible-core` / `ansible-lint` / `passlib` / `yamllint` をバージョン指定なしで記載し、`install` タスクは `uv sync` でロックされた版を `.venv` に導入する
+* 更新手順: 最新版へ更新するときは `mise upgrade` と `mise run upgrade`(`uv sync --upgrade` + collection)を実行して `uv.lock` をコミットする。Python 本体を上げたときは `.venv` を削除して `mise run install` を再実行する
+* タスク: `install`(uv sync + collection)、`upgrade`(uv sync --upgrade + collection)、`yamllint`、`syntax-check`、`ansible-lint`、`ci`(上の検査タスクをまとめて実行)
 
 ## CI(ローカルのみ)
 
 GitHub Actions は使用しない(ワークフローは削除済み。必要になった場合は git 履歴から復元できる)。
 検査はローカルで `mise run ci` を実行する。`ci` タスクの内容は以下のとおり。
-* `yamllint .`([.yamllint](.yamllint) 参照。`document-start` 無効化、`line-length` 緩和、Ansible流の `{ key: value }` インライン記法許容、ansible-lintとの互換設定、`.venv/` 除外を設定)
-* `ansible-playbook --syntax-check`(`bootstrap.yml` / `provisioning.yml`)
-* `ansible-lint`([.ansible-lint](.ansible-lint) 参照。`inventory/bootstrap.yml` はVault全体暗号化されており静的解析できないため対象外)
+* `uv run yamllint .`([.yamllint](.yamllint) 参照。`document-start` 無効化、`line-length` 緩和、Ansible流の `{ key: value }` インライン記法許容、ansible-lintとの互換設定、`.venv/` 除外を設定)
+* `uv run ansible-playbook --syntax-check`(`bootstrap.yml` / `provisioning.yml`)
+* `uv run ansible-lint`([.ansible-lint](.ansible-lint) 参照。`inventory/bootstrap.yml` はVault全体暗号化されており静的解析できないため対象外)
 
 ## Vault関連スクリプト
 
@@ -248,7 +249,8 @@ GitHub Actions は使用しない(ワークフローは削除済み。必要に�
 |-- bootstrap.yml
 |-- mise.toml
 |-- provisioning.yml
-|-- requirements.txt
+|-- pyproject.toml
+|-- uv.lock
 |-- bootstrap.sh
 |-- provision.sh
 |-- ssh_config

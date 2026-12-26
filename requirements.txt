@@ -1,5 +1,0 @@
-ansible-core
-ansible-lint
-yamllint
-# bootstrap.yml の password_hash フィルタ(コントロールマシン側で必要)
-passlib
