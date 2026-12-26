@@ -85,7 +85,7 @@ else
     # system_users_list の password はハッシュ(system_users ロールがそのまま使う)のため、
     # 入力された平文を SHA-512 crypt($6$...)にしてから暗号化する。
     # provisioning_user.password は平文のままで良い(bootstrap.yml がハッシュ化する)。
-    if [[ "$KEY_PATH" == system_users_list.* ]]; then
+    if [[ "$KEY_PATH" == system_users_list.* || "$KEY_PATH" == system_users_list\[* ]]; then
         PLAIN=$(printf '%s' "$PLAIN" | openssl passwd -6 -stdin | tr -d '\n') || exit 1
         echo "system_users_list 用に SHA-512 ハッシュへ変換して暗号化します。" >&2
     fi
